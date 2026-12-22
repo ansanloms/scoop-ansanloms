@@ -88,7 +88,7 @@
     "notes": [
         "Update with 'scoop update'. The in-app updater is disabled in the initial config.ini.",
         "The 'voice' folder is a junction to the voicebank folder of 'utau' (persist\\utau\\voice). Voicebanks added from UtauTTS go there and are shared with UTAU.",
-        "Voicebanks in that folder that are symlinks or junctions (such as those installed by other Scoop packages) are not listed. Pass their path with '--voicebank' to use them.",
+        "Voicebanks in that folder that are symlinks or junctions are not listed. Pass their path with '--voicebank' to use them.",
         "The bundled voicebank is in '$dir\\voice-bundled'. To use it in the GUI, copy it into the voicebank folder of 'utau'.",
         "Files placed in 'resamplers' and 'wavtools' are carried over on update by copying them; deletions are not carried over.",
         "'utautts-cli' looks for the 'voice' folder relative to the current directory, so pass the full path with '--voicebank' when calling it from outside the app folder.",
