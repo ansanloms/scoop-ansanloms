@@ -12,21 +12,32 @@
     },
     "pre_install": [
         "if (!(Test-Path \"$persist_dir\\prefs.json\")) {",
-        "    new-item \"$dir\\TVCaptionMod2.ini\" -type file | out-null",
+        "    new-item \"$persist_dir\" -type directory -force | out-null",
+        "    new-item \"$persist_dir\\prefs.json\" -type file | out-null",
         "}",
-        "if (!(Test-Path \"$dir\\prefs.json\")) {",
-        "    new-item \"$dir\\prefs.json\" -type file | out-null",
+        "if (Test-Path \"$persist_dir\\notepresets.json\") {",
+        "    Copy-Item \"$persist_dir\\notepresets.json\" \"$dir\\notepresets.json\" -Force",
+        "}"
+    ],
+    "pre_uninstall": [
+        "if (Test-Path \"$dir\\notepresets.json\") {",
+        "    Copy-Item \"$dir\\notepresets.json\" \"$persist_dir\\notepresets.json\" -Force",
         "}"
     ],
     "persist": [
+        "Backups",
+        "Dependencies",
+        "Dictionaries",
         "Logs",
         "Plugins",
         "Resamplers",
         "Singers",
         "Templates",
+        "Themes",
         "Wavtools",
         "prefs.json"
     ],
+    "notes": "Update OpenUtau with 'scoop update'. Do not update from the in-app updater dialog shown at startup, or the installed version will no longer match what Scoop has recorded.",
     "checkver": {
         "github": "https://github.com/openutau/OpenUtau"
     },
