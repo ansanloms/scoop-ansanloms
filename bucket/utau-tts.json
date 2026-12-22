@@ -1,0 +1,72 @@
+{
+    "$schema": "../scoop/schema.json",
+    "homepage": "https://github.com/yh2237/UtauTTS",
+    "description": "Text-to-speech application that generates speech using UTAU voicebanks.",
+    "version": "1.9.0",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/yh2237/UtauTTS/releases/download/v1.9.0/UtauTTS-win-x64.zip",
+            "hash": "5128136e063fc9114b923ac5d73d8a38bf060ec684675d64a95aa9a6e87d889a"
+        }
+    },
+    "pre_install": [
+        "if (Test-Path -LiteralPath \"$persist_dir\\config.ini\") {",
+        "    Copy-Item -LiteralPath \"$persist_dir\\config.ini\" -Destination \"$dir\\config.ini\" -Force",
+        "} else {",
+        "    Set-Content -LiteralPath \"$dir\\config.ini\" -Value '[format]', 'version=1', '', '[appearance]', 'updateCheckEnabled=false' -Encoding Ascii",
+        "}",
+        "foreach ($folder in 'resamplers', 'wavtools') {",
+        "    if (Test-Path -LiteralPath \"$persist_dir\\$folder\") {",
+        "        New-Item -ItemType Directory -Path \"$dir\\$folder\" -Force | Out-Null",
+        "        Get-ChildItem -LiteralPath \"$persist_dir\\$folder\" -Force | Copy-Item -Destination \"$dir\\$folder\" -Recurse -Force",
+        "    }",
+        "}"
+    ],
+    "pre_uninstall": [
+        "try {",
+        "    if (Test-Path -LiteralPath \"$dir\\config.ini\") {",
+        "        New-Item -ItemType Directory -Path $persist_dir -Force -ErrorAction Stop | Out-Null",
+        "        Copy-Item -LiteralPath \"$dir\\config.ini\" -Destination \"$persist_dir\\config.ini\" -Force -ErrorAction Stop",
+        "    }",
+        "    foreach ($folder in 'resamplers', 'wavtools') {",
+        "        if (Test-Path -LiteralPath \"$dir\\$folder\") {",
+        "            New-Item -ItemType Directory -Path \"$persist_dir\\$folder\" -Force -ErrorAction Stop | Out-Null",
+        "            Get-ChildItem -LiteralPath \"$dir\\$folder\" -Force | Copy-Item -Destination \"$persist_dir\\$folder\" -Recurse -Force -ErrorAction Stop",
+        "        }",
+        "    }",
+        "} catch {",
+        "    abort \"Failed to save user data to '$persist_dir', so the operation was aborted. $($_.Exception.Message)\"",
+        "}"
+    ],
+    "persist": "voice",
+    "bin": [
+        [
+            "tools\\utautts-cli.exe",
+            "utautts-cli"
+        ]
+    ],
+    "shortcuts": [
+        [
+            "utautts.exe",
+            "UtauTTS"
+        ]
+    ],
+    "notes": [
+        "Update with 'scoop update'. The in-app updater is disabled in the initial config.ini.",
+        "The 'voice' folder is persisted, so the bundled voicebank stays at the version of the first install and is not updated.",
+        "Files placed in 'resamplers' and 'wavtools' are carried over on update by copying them; deletions are not carried over.",
+        "'utautts-cli' looks for the 'voice' folder relative to the current directory, so pass the full path with '--voicebank' when calling it from outside the app folder.",
+        "The bundled voicebank and any voicebanks you add each have their own terms of use."
+    ],
+    "checkver": {
+        "github": "https://github.com/yh2237/UtauTTS"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/yh2237/UtauTTS/releases/download/v$version/UtauTTS-win-x64.zip"
+            }
+        }
+    }
+}
