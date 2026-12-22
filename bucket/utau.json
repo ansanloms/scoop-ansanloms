@@ -1,49 +1,63 @@
 {
-  "homepage": "http://utau2008.web.fc2.com/index.html",
-  "description": "歌声合成ツールutau",
-  "version": "0.4.18e",
-  "license": {
-    "identifier": "shareware",
-    "url": "http://utau2008.web.fc2.com/index.html#shareware"
-  },
-  "url": "http://utau2008.xrea.jp/utau0418e-inst.zip",
-  "hash": "3c53fea245ab91b4cf357292715837e51cb41e4b3901efa9d9a4b55db76c79ed",
-  "depends": [
-    "sudo"
-  ],
-  "persist": [
-    "plugins",
-    "engine",
-    "voice",
-    "setting.ini"
-  ],
-  "pre_install": [
-    "Start-Process -FilePath \"$dir\\utau0418e-inst.exe\" -ArgumentList \"/Q /T:$dir\\tmp /C\" -Wait",
-    "if (!(Test-Path \"$persist_dir\\setting.ini\")) {",
-    "    New-Item \"$dir\\setting.ini\" -type file | out-null",
-    "}"
-  ],
-  "installer": {
-    "script": [
-      "msiexec /a $dir\\tmp\\utaustup.msi targetdir=\"$dir\" /qn",
-      "sudo regsvr32.exe /s \"$dir\\システム フォルダ\\MSCOMCTL.ocx\"",
-      "sudo regsvr32.exe /s \"$dir\\システム フォルダ\\COMDLG32.ocx\"",
-      "sudo regsvr32.exe /s \"$dir\\システム フォルダ\\msinet.ocx\"",
-      "Move-Item \"$dir\\システム フォルダ\\*.DLL\" \"$dir\\.\""
+    "homepage": "http://utau2008.web.fc2.com/index.html",
+    "description": "歌声合成ツールutau",
+    "version": "0.4.19c",
+    "license": {
+        "identifier": "shareware",
+        "url": "http://utau2008.web.fc2.com/index.html#shareware"
+    },
+    "url": "https://utau2008.xrea.jp/downloads/utau0419cInstaller.zip",
+    "hash": "cd6697aa2387386615cbed79cc3bd87e183386bfd3d2db351461a0e50e547937",
+    "depends": "sudo",
+    "persist": [
+        "plugins",
+        "engine",
+        "voice",
+        "settings",
+        "setting.ini"
+    ],
+    "pre_install": [
+        "$installer = Get-ChildItem -LiteralPath $dir -Filter 'utau*Installer.exe' | Select-Object -First 1",
+        "if (!$installer) { abort 'UTAU installer not found.' }",
+        "Start-Process -FilePath $installer.FullName -ArgumentList \"/Q /T:$dir\\tmp /C\" -Wait",
+        "if (!(Test-Path \"$persist_dir\\setting.ini\")) {",
+        "    New-Item \"$persist_dir\" -type directory -force | out-null",
+        "    New-Item \"$persist_dir\\setting.ini\" -type file | out-null",
+        "}"
+    ],
+    "installer": {
+        "script": [
+            "msiexec /a $dir\\tmp\\utaustup.msi targetdir=\"$dir\" /qn | Out-Null",
+            "$ocxdir = Get-ChildItem -LiteralPath $dir -Directory -Attributes !ReparsePoint | Where-Object { Test-Path -LiteralPath \"$($_.FullName)\\MSCOMCTL.OCX\" } | Select-Object -First 1 -ExpandProperty FullName",
+            "if (!$ocxdir) { abort 'OCX folder not found in the extracted msi.' }",
+            "sudo regsvr32.exe /s \"$ocxdir\\MSCOMCTL.ocx\"",
+            "sudo regsvr32.exe /s \"$ocxdir\\COMDLG32.ocx\"",
+            "sudo regsvr32.exe /s \"$ocxdir\\msinet.ocx\"",
+            "Move-Item \"$ocxdir\\*.DLL\" \"$dir\\.\""
+        ]
+    },
+    "uninstaller": {
+        "script": [
+            "$ocxdir = Get-ChildItem -LiteralPath $dir -Directory -Attributes !ReparsePoint | Where-Object { Test-Path -LiteralPath \"$($_.FullName)\\MSCOMCTL.OCX\" } | Select-Object -First 1 -ExpandProperty FullName",
+            "if ($ocxdir) {",
+            "    sudo regsvr32.exe /s /u \"$ocxdir\\MSCOMCTL.ocx\"",
+            "    sudo regsvr32.exe /s /u \"$ocxdir\\COMDLG32.ocx\"",
+            "    sudo regsvr32.exe /s /u \"$ocxdir\\msinet.ocx\"",
+            "}"
+        ]
+    },
+    "checkver": {
+        "url": "https://utau2008.xrea.jp/",
+        "regex": "(?s)\\A(?>.*?(?i:href)\\s*=\\s*[\"']?(?=[^\"'<>]*(?i:installer\\.zip)[\"'\\s>]))(?<path>(?:[^\"'<>\\s]*/)?utau\\d+(?<rev>[a-z]?)(?i:installer)\\.zip)\"><b>v(?<ver>[\\d.]+)",
+        "replace": "${ver}${rev}"
+    },
+    "autoupdate": {
+        "url": "https://utau2008.xrea.jp/$matchPath"
+    },
+    "shortcuts": [
+        [
+            "utau.exe",
+            "歌声合成ツールutau"
+        ]
     ]
-  },
-  "uninstaller": {
-    "script": [
-      "sudo regsvr32.exe /s /u \"$dir\\システム フォルダ\\MSCOMCTL.ocx\"",
-      "sudo regsvr32.exe /s /u \"$dir\\システム フォルダ\\COMDLG32.ocx\"",
-      "sudo regsvr32.exe /s /u \"$dir\\システム フォルダ\\msinet.ocx\""
-    ]
-  },
-  "shortcuts": [
-    [
-      "utau.exe",
-      "歌声合成ツールutau"
-    ]
-  ]
 }
-
