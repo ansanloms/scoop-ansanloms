@@ -10,6 +10,7 @@
             "hash": "5128136e063fc9114b923ac5d73d8a38bf060ec684675d64a95aa9a6e87d889a"
         }
     },
+    "depends": "utau",
     "pre_install": [
         "if (Test-Path -LiteralPath \"$persist_dir\\config.ini\") {",
         "    Copy-Item -LiteralPath \"$persist_dir\\config.ini\" -Destination \"$dir\\config.ini\" -Force",
@@ -21,6 +22,27 @@
         "        New-Item -ItemType Directory -Path \"$dir\\$folder\" -Force | Out-Null",
         "        Get-ChildItem -LiteralPath \"$persist_dir\\$folder\" -Force | Copy-Item -Destination \"$dir\\$folder\" -Recurse -Force",
         "    }",
+        "}",
+        "try {",
+        "    $voice_link = Get-Item -LiteralPath \"$dir\\voice\" -Force -ErrorAction SilentlyContinue",
+        "    if ($voice_link -and ($voice_link.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {",
+        "        [System.IO.Directory]::Delete(\"$dir\\voice\")",
+        "    }",
+        "    if (Test-Path -LiteralPath \"$dir\\voice\" -PathType Container) {",
+        "        $bundled = Get-Item -LiteralPath \"$dir\\voice-bundled\" -Force -ErrorAction SilentlyContinue",
+        "        if ($bundled) {",
+        "            if (($bundled.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -or -not $bundled.PSIsContainer) {",
+        "                throw \"'$dir\\voice-bundled' is not a real folder.\"",
+        "            }",
+        "            Remove-Item -LiteralPath \"$dir\\voice-bundled\" -Recurse -Force -ErrorAction Stop",
+        "        }",
+        "        Rename-Item -LiteralPath \"$dir\\voice\" -NewName 'voice-bundled' -ErrorAction Stop",
+        "    }",
+        "    $utau_voice = \"$(persistdir 'utau' $global)\\voice\"",
+        "    New-Item -ItemType Directory -Path $utau_voice -Force -ErrorAction Stop | Out-Null",
+        "    New-Item -ItemType Junction -Path \"$dir\\voice\" -Value $utau_voice -ErrorAction Stop | Out-Null",
+        "} catch {",
+        "    abort \"Failed to link the voicebank folder of 'utau' to '$dir\\voice'. $($_.Exception.Message)\"",
         "}"
     ],
     "pre_uninstall": [
@@ -39,7 +61,18 @@
         "    abort \"Failed to save user data to '$persist_dir', so the operation was aborted. $($_.Exception.Message)\"",
         "}"
     ],
-    "persist": "voice",
+    "uninstaller": {
+        "script": [
+            "$voice_link = Get-Item -LiteralPath \"$dir\\voice\" -Force -ErrorAction SilentlyContinue",
+            "if ($voice_link -and ($voice_link.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {",
+            "    try {",
+            "        [System.IO.Directory]::Delete(\"$dir\\voice\")",
+            "    } catch {",
+            "        abort \"Failed to remove the junction '$dir\\voice', so the operation was aborted. $($_.Exception.Message)\"",
+            "    }",
+            "}"
+        ]
+    },
     "bin": [
         [
             "tools\\utautts-cli.exe",
@@ -54,7 +87,9 @@
     ],
     "notes": [
         "Update with 'scoop update'. The in-app updater is disabled in the initial config.ini.",
-        "The 'voice' folder is persisted, so the bundled voicebank stays at the version of the first install and is not updated.",
+        "The 'voice' folder is a junction to the voicebank folder of 'utau' (persist\\utau\\voice). Voicebanks added from UtauTTS go there and are shared with UTAU.",
+        "Voicebanks in that folder that are symlinks or junctions (such as those installed by other Scoop packages) are not listed. Pass their path with '--voicebank' to use them.",
+        "The bundled voicebank is in '$dir\\voice-bundled'. To use it in the GUI, copy it into the voicebank folder of 'utau'.",
         "Files placed in 'resamplers' and 'wavtools' are carried over on update by copying them; deletions are not carried over.",
         "'utautts-cli' looks for the 'voice' folder relative to the current directory, so pass the full path with '--voicebank' when calling it from outside the app folder.",
         "The bundled voicebank and any voicebanks you add each have their own terms of use."
